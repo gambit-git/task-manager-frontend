@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    // Las pruebas no dependen del VITE_API_URL del entorno (Render lo define).
+    env: { VITE_API_URL: '/api' },
     setupFiles: './src/test/setup.ts',
     clearMocks: true,
     restoreMocks: true,
