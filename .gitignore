@@ -12,6 +12,14 @@ dist
 dist-ssr
 *.local
 
+# Ambientes: solo se versionan los ejemplos y .env.test
+.env
+.env.production
+.env.*.local
+!.env.example
+!.env.production.example
+!.env.test
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

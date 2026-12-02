@@ -3,9 +3,9 @@
 Proyecto desarrollado por Gerard Andrei Hincapié Méndez para
 la asignatura Diseño Frontend con Frameworks.
 
-Actividad EC3 F3 A11: autenticación, sesión y rutas protegidas con React y
-TypeScript, sobre el CRUD remoto de la actividad 10 y la navegación SPA de la
-actividad 9.
+Actividad EC3 F3 A12: pruebas automatizadas, configuración por ambientes,
+despliegue y liberación 1.0.0 del Administrador de tareas con autenticación
+(actividad 11), CRUD remoto (actividad 10) y navegación SPA (actividad 9).
 
 ## Tecnologías
 
@@ -16,6 +16,8 @@ actividad 9.
 - PNPM
 - CSS
 - Fetch API (cliente HTTP propio)
+- Vitest, jsdom y Testing Library
+- Render (sitio estático)
 - Git y GitHub
 
 ## Funciones actuales
@@ -144,9 +146,13 @@ pnpm dev
 ## Validación técnica
 
 ```bash
-pnpm lint
-pnpm build
+pnpm install --frozen-lockfile
+pnpm verify
 ```
+
+`pnpm verify` ejecuta lint, las pruebas y el build. Las pruebas usan Fetch
+simulado y no necesitan Express ni Atlas. `pnpm test:watch` las repite al
+guardar.
 
 ## Estructura principal
 
@@ -185,3 +191,18 @@ traducen a `status`, `sortBy` y `order` en TasksPage.
   actividad 10).
 - Actividad 11: página de perfil protegida (`/profile`) que lee el usuario de
   `useAuth` sin hacer solicitudes nuevas.
+
+## Ambientes y producción
+
+| Archivo | VITE_API_URL |
+|---|---|
+| .env.local (copia de .env.example) | /api |
+| .env.test | /api |
+| .env.production.example | URL HTTPS del Backend terminada en /api |
+
+- Frontend: pendiente de despliegue.
+- API: https://task-api-express-gambit.onrender.com
+- Versión: 1.0.0
+
+Consulta docs/deployment-configuration.md, docs/release-checklist.md y
+CHANGELOG.md.
