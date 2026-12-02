@@ -3,8 +3,9 @@
 Proyecto desarrollado por Gerard Andrei Hincapié Méndez para
 la asignatura Diseño Frontend con Frameworks.
 
-Actividad EC3 F2 A10: consumo de API REST y CRUD remoto con Fetch, sobre
-la navegación SPA con React Router de la actividad 9.
+Actividad EC3 F3 A11: autenticación, sesión y rutas protegidas con React y
+TypeScript, sobre el CRUD remoto de la actividad 10 y la navegación SPA de la
+actividad 9.
 
 ## Tecnologías
 
@@ -30,6 +31,12 @@ la navegación SPA con React Router de la actividad 9.
 - Estados de carga, vacío, error y reintento.
 - Cancelación de solicitudes obsoletas con AbortController.
 - Interfaz adaptable a pantallas estrechas.
+- Registro, inicio y cierre de sesión contra la API (JWT).
+- Restauración de la sesión al recargar mediante GET /api/auth/me.
+- Rutas protegidas (`/tasks`, `/tasks/:taskId`, `/profile`) y rutas solo para
+  visitantes (`/login`, `/register`).
+- Eliminación visible únicamente para el rol admin; la API sigue exigiéndolo.
+- Tratamiento distinto de 401 (cierra la sesión) y 403 (informa sin cerrarla).
 
 ## Integración con la API REST
 
@@ -74,13 +81,44 @@ ya no se usa: la API es la fuente de verdad.
 - El resumen indica el total de la consulta y el conteo de la página
   actual, porque la API no entrega totales por estado.
 
+## Autenticación y sesión
+
+- El token se envía como `Authorization: Bearer <token>` desde
+  `http.service.ts`, solo cuando el servicio que llama entrega un token.
+- Solo se guarda `accessToken` en `sessionStorage` (clave
+  `task-manager.access-token`), centralizado en `session.service.ts`. No se
+  guardan contraseñas, usuario ni correo. El usuario se recupera con
+  `/auth/me`; el Frontend nunca decodifica el JWT.
+- `AuthProvider` expone `status` (`checking`, `anonymous`, `authenticated`,
+  `error`), `user`, `accessToken`, `login`, `register`, `logout` y
+  `retrySession` mediante `AuthContext` y el hook `useAuth`.
+- Un 401 en una solicitud con token elimina la sesión local y envía al
+  login; un 403 muestra "No tienes permiso" y conserva la sesión.
+- `sessionStorage` es accesible para JavaScript: un ataque XSS podría leer el
+  token. Una versión de producción usaría cookies HttpOnly o un BFF, fuera del
+  alcance de esta actividad.
+- Cerrar sesión borra el token del navegador, pero no lo revoca en el servidor:
+  deja de valer al expirar.
+- Las tareas aún no pertenecen a un usuario; todas las cuentas ven la misma
+  colección.
+
+### Cuentas de prueba
+
+El registro siempre crea el rol `user`. El rol `admin` se asigna desde el
+Backend con su script administrativo; después hay que iniciar sesión otra vez
+para obtener un token con el rol nuevo. No se incluyen credenciales en el
+repositorio.
+
 ## Rutas
 
 | Ruta | Página | Responsabilidad |
 |---|---|---|
-| `/` | HomePage | Presenta la aplicación. |
-| `/tasks` | TasksPage | CRUD remoto, consulta y paginación. |
-| `/tasks/:taskId` | TaskDetailPage | Detalle de una tarea; mensaje si no existe. |
+| `/` | HomePage | Presenta la aplicación. Pública. |
+| `/login` | LoginPage | Inicio de sesión. Solo visitantes. |
+| `/register` | RegisterPage | Registro de cuenta. Solo visitantes. |
+| `/profile` | ProfilePage | Datos del usuario autenticado. Protegida. |
+| `/tasks` | TasksPage | CRUD remoto, consulta y paginación. Protegida. |
+| `/tasks/:taskId` | TaskDetailPage | Detalle de una tarea; mensaje si no existe. Protegida. |
 | `*` | NotFoundPage | Respuesta para direcciones inexistentes. |
 
 ## Requisitos
@@ -114,14 +152,18 @@ pnpm build
 
 - components: componentes visuales.
 - config: variables de entorno.
-- hooks: useTaskList.
+- context: AuthContext (contrato del estado de sesión).
+- hooks: useTaskList y useAuth.
+- providers: AuthProvider.
+- routes: ProtectedRoute y PublicOnlyRoute.
 - layouts: AppLayout (estructura compartida con Outlet).
 - models: tipos e interfaces (Task, contrato HTTP, estados de solicitud).
-- pages: HomePage, TasksPage, TaskDetailPage y NotFoundPage.
-- services: cliente HTTP y servicio de tareas.
+- pages: HomePage, LoginPage, RegisterPage, ProfilePage, TasksPage,
+  TaskDetailPage y NotFoundPage.
+- services: cliente HTTP, autenticación, sesión y tareas.
 - utils: validación del título y formato de fechas.
 - styles: estilos globales.
-- docs: preguntas de cierre y pruebas.
+- docs: preguntas de cierre, pruebas y evidencias.
 
 ## Modelos
 
@@ -141,3 +183,5 @@ traducen a `status`, `sortBy` y `order` en TasksPage.
 - Actividad 9: búsqueda en la URL con useSearchParams (retirada al pasar
   la consulta a TasksPage; puede retomarse con el desafío de la
   actividad 10).
+- Actividad 11: página de perfil protegida (`/profile`) que lee el usuario de
+  `useAuth` sin hacer solicitudes nuevas.

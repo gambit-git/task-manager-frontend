@@ -21,7 +21,10 @@ const EMPTY_META: PageMeta = {
   hasPreviousPage: false,
 };
 
-export function useTaskList(query: TaskListQuery) {
+export function useTaskList(
+  query: TaskListQuery,
+  accessToken: string | null,
+) {
   const { page, limit, search, status: statusFilter, sortBy, order } = query;
 
   const [state, setState] = useState<TaskListState>({
@@ -37,6 +40,11 @@ export function useTaskList(query: TaskListQuery) {
   }, []);
 
   useEffect(() => {
+    if (!accessToken) {
+      return;
+    }
+
+    const token = accessToken;
     const controller = new AbortController();
 
     async function load(): Promise<void> {
@@ -49,6 +57,7 @@ export function useTaskList(query: TaskListQuery) {
       try {
         const response = await listTasks(
           { page, limit, search, status: statusFilter, sortBy, order },
+          token,
           controller.signal,
         );
 
@@ -77,7 +86,7 @@ export function useTaskList(query: TaskListQuery) {
     return () => {
       controller.abort();
     };
-  }, [page, limit, search, statusFilter, sortBy, order, reloadKey]);
+  }, [accessToken, page, limit, search, statusFilter, sortBy, order, reloadKey]);
 
   return {
     ...state,

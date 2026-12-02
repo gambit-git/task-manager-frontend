@@ -27,6 +27,22 @@ export class HttpError extends Error {
 
 const GATEWAY_ERROR_STATUSES = new Set([502, 503, 504]);
 
+type UnauthorizedHandler = () => void;
+
+let unauthorizedHandler: UnauthorizedHandler | undefined;
+
+export function setUnauthorizedHandler(
+  handler: UnauthorizedHandler,
+): () => void {
+  unauthorizedHandler = handler;
+
+  return () => {
+    if (unauthorizedHandler === handler) {
+      unauthorizedHandler = undefined;
+    }
+  };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -74,12 +90,17 @@ async function readPayload(response: Response): Promise<unknown> {
 export async function httpRequest<T>(
   path: string,
   options: RequestInit = {},
+  accessToken?: string,
 ): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
 
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
+  }
+
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`);
   }
 
   try {
@@ -95,6 +116,11 @@ export async function httpRequest<T>(
     const payload = await readPayload(response);
 
     if (!response.ok) {
+      // 401 con token: sesión inválida o expirada. Un 403 no cierra la sesión.
+      if (response.status === 401 && accessToken) {
+        unauthorizedHandler?.();
+      }
+
       if (isApiErrorBody(payload)) {
         throw new HttpError({
           status: response.status,
@@ -143,6 +169,10 @@ export function getHttpErrorMessage(error: unknown): string {
   }
 
   const reference = error.requestId ? ` Referencia: ${error.requestId}.` : '';
+
+  if (error.status === 403) {
+    return `No tienes permiso para realizar esta acción.${reference}`;
+  }
 
   return `${error.message}${reference}`;
 }

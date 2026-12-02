@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { useAuth } from '../hooks/useAuth';
 import type { Task } from '../models/task.interface';
 import {
   getHttpErrorMessage,
@@ -15,16 +16,23 @@ type DetailStatus = 'loading' | 'success' | 'not-found' | 'error';
 export function TaskDetailPage() {
   const { taskId } = useParams<{ taskId: string }>();
   const navigate = useNavigate();
+  const { accessToken, user } = useAuth();
+  const canDelete = user?.role === 'admin';
   const [task, setTask] = useState<Task | null>(null);
   const [status, setStatus] = useState<DetailStatus>('loading');
   const [errorMessage, setErrorMessage] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadTask(id: string | undefined): Promise<void> {
+      if (!accessToken) {
+        return;
+      }
+
       if (!id) {
         setStatus('not-found');
         return;
@@ -34,7 +42,7 @@ export function TaskDetailPage() {
       setErrorMessage('');
 
       try {
-        const response = await getTaskById(id, controller.signal);
+        const response = await getTaskById(id, accessToken, controller.signal);
         setTask(response.data);
         setStatus('success');
       } catch (error) {
@@ -55,10 +63,10 @@ export function TaskDetailPage() {
     void loadTask(taskId);
 
     return () => controller.abort();
-  }, [taskId, reloadKey]);
+  }, [taskId, accessToken, reloadKey]);
 
   async function handleDelete(): Promise<void> {
-    if (!task) {
+    if (!task || !accessToken) {
       return;
     }
 
@@ -69,13 +77,14 @@ export function TaskDetailPage() {
     }
 
     setIsDeleting(true);
+    setDeleteError('');
 
     try {
-      await deleteTask(task.id);
+      await deleteTask(task.id, accessToken);
       navigate('/tasks', { replace: true });
     } catch (error) {
-      setStatus('error');
-      setErrorMessage(getHttpErrorMessage(error));
+      // La tarea sigue visible; un 403 no cierra la sesión.
+      setDeleteError(getHttpErrorMessage(error));
       setIsDeleting(false);
     }
   }
@@ -140,18 +149,26 @@ export function TaskDetailPage() {
         </div>
       </dl>
 
+      {deleteError && (
+        <p className="operation-message operation-message--error" role="alert">
+          {deleteError}
+        </p>
+      )}
+
       <div className="task-detail__actions">
         <Link className="button-link button-link--secondary" to="/tasks">
           Volver a tareas
         </Link>
-        <button
-          type="button"
-          className="button-danger"
-          disabled={isDeleting}
-          onClick={() => void handleDelete()}
-        >
-          {isDeleting ? 'Eliminando...' : 'Eliminar tarea'}
-        </button>
+        {canDelete && (
+          <button
+            type="button"
+            className="button-danger"
+            disabled={isDeleting}
+            onClick={() => void handleDelete()}
+          >
+            {isDeleting ? 'Eliminando...' : 'Eliminar tarea'}
+          </button>
+        )}
       </div>
     </article>
   );
