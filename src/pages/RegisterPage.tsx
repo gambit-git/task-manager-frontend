@@ -57,11 +57,12 @@ export function RegisterPage() {
     setIsSubmitting(true);
 
     try {
-      // Solo se envían name, email y password; el rol lo asigna la API.
+      // La API exige confirmPassword; el rol lo asigna ella.
       const user = await register({
         name: normalizedName,
         email: normalizedEmail,
         password,
+        confirmPassword: confirmation,
       });
 
       navigate('/login', {
